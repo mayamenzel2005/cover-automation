@@ -169,7 +169,9 @@ The tests also run automatically on GitHub, on a fresh Linux machine, with the w
 2. `npm ci`: installs the packages and Chromium
 3. Installs the Linux system libraries Chromium needs
 4. `npm test`: runs all tests (GitHub sets `CI=true`, so the config uses 2 workers and fails on a leftover `test.only`)
-5. Builds the Allure report and uploads the reports, also when tests failed
+5. Uploads the Playwright HTML report, also when tests failed, and the screenshots, videos and traces when a test failed
+
+The Allure report is not built in CI: build it locally (see [Allure report](#allure-report)).
 
 **Where to see the results:**
 
@@ -180,7 +182,6 @@ The tests also run automatically on GitHub, on a fresh Linux machine, with the w
 | Artifact | Contains | How to open it |
 |---|---|---|
 | `playwright-report` | Playwright HTML report | unzip, then `npx playwright show-report <folder>` |
-| `allure-report` | Allure report | unzip, then `npx allure open <folder>` |
 | `test-results` | screenshots, videos and traces (only when a test failed) | unzip; traces with `npx playwright show-trace <file>` |
 
 No secrets are needed: the workflow uses the public demo credentials from `.env.example`. Real credentials would go in the repository's GitHub *Secrets* and reach the tests as environment variables, which take priority over `.env` and `.env.example`.
