@@ -10,8 +10,6 @@ import type { CartPage } from '../src/pages/CartPage';
 import type { InventoryPage } from '../src/pages/InventoryPage';
 import type { CustomerInfo, Product } from '../src/types';
 
-const byName = (a: Product, b: Product): number => a.name.localeCompare(b.name);
-
 /** Adds the products to the cart and opens checkout step one. */
 async function startCheckoutWith(products: Product[], inventory: InventoryPage, cart: CartPage): Promise<void> {
   for (const product of products) {
@@ -40,11 +38,11 @@ test.describe('Checkout', () => {
       await checkoutInfoPage.continue();
 
       await expect(checkoutOverviewPage.orderItems).toHaveCount(picked.length);
-      expect((await checkoutOverviewPage.getItems()).sort(byName)).toEqual([...picked].sort(byName));
+      expect(await checkoutOverviewPage.getItems()).toHaveSameProducts(picked);
 
       await checkoutOverviewPage.finish();
       await expect(checkoutCompletePage.completeHeader).toContainText(/thank you/i);
-      await expect.soft(checkoutCompletePage.header.cartBadge).toBeHidden();
+      await expect.soft(checkoutCompletePage.header).toHaveCartCount(0);
     },
   );
 
@@ -63,7 +61,7 @@ test.describe('Checkout', () => {
 
           await expect(checkoutInfoPage.errorMessage).toBeVisible();
           await expect.soft(checkoutInfoPage.errorMessage).toContainText(requiredErrorFor(field));
-          await expect.soft(page).toHaveURL(new RegExp(`${checkoutInfoPage.path}$`));
+          await expect.soft(page).toBeOn(checkoutInfoPage);
         });
       }
     },
@@ -99,7 +97,7 @@ test.describe('Checkout', () => {
 
       await test.step('cancel on "Your Information" returns to the cart', async () => {
         await checkoutInfoPage.cancel();
-        await expect(page).toHaveURL(new RegExp(`${cartPage.path}$`));
+        await expect(page).toBeOn(cartPage);
         await expect(cartPage.cartItems).toHaveCount(picked.length);
       });
 
@@ -108,8 +106,8 @@ test.describe('Checkout', () => {
         await checkoutInfoPage.fillInfo(createCustomer());
         await checkoutInfoPage.continue();
         await checkoutOverviewPage.cancel();
-        await expect(page).toHaveURL(new RegExp(`${loggedIn.path}$`));
-        await expect(loggedIn.header.cartBadge).toHaveText(String(picked.length));
+        await expect(page).toBeOn(loggedIn);
+        await expect(loggedIn.header).toHaveCartCount(picked.length);
       });
     },
   );
@@ -124,7 +122,7 @@ test.describe('Checkout', () => {
       await expect(cartPage.cartItems).toHaveCount(0);
       await cartPage.checkout();
 
-      await expect(page).toHaveURL(new RegExp(`${cartPage.path}$`));
+      await expect(page).toBeOn(cartPage);
     },
   );
 

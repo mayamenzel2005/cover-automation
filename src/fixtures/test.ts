@@ -51,4 +51,5 @@ export const test = base.extend<PageFixtures & AuthFixtures>({
   },
 });
 
-export { expect } from '@playwright/test';
+/** Playwright's `expect` plus this project's custom matchers (see matchers.ts). */
+export { expect } from './matchers';

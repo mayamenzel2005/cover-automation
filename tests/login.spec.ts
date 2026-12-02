@@ -13,7 +13,7 @@ test.describe('Login', () => {
     async ({ loginPage, inventoryPage, page }) => {
       await loginPage.login(users.standard);
 
-      await expect(page).toHaveURL(new RegExp(`${inventoryPage.path}$`));
+      await expect(page).toBeOn(inventoryPage);
       await expect(inventoryPage.productCards.first()).toBeVisible();
       await expect(loginPage.errorMessage).toBeHidden();
     },
@@ -22,12 +22,12 @@ test.describe('Login', () => {
   test(
     'TC-LOGIN-02: locked-out user is blocked and the error can be closed',
     { tag: '@regression' },
-    async ({ loginPage, inventoryPage, page }) => {
+    async ({ loginPage, page }) => {
       await loginPage.login(users.lockedOut);
 
       await expect(loginPage.errorMessage).toBeVisible();
       await expect.soft(loginPage.errorMessage).toContainText(/locked out/i);
-      await expect.soft(page).not.toHaveURL(new RegExp(inventoryPage.path));
+      await expect.soft(page).toBeOn(loginPage);
 
       await loginPage.dismissError();
       await expect(loginPage.errorMessage).toBeHidden();
@@ -37,36 +37,36 @@ test.describe('Login', () => {
   test(
     'TC-LOGIN-03: wrong password shows an error',
     { tag: '@regression' },
-    async ({ loginPage, inventoryPage, page }) => {
+    async ({ loginPage, page }) => {
       await loginPage.login({ ...users.standard, password: faker.internet.password() });
 
       await expect(loginPage.errorMessage).toBeVisible();
       await expect.soft(loginPage.errorMessage).toContainText(/do not match/i);
-      await expect.soft(page).not.toHaveURL(new RegExp(inventoryPage.path));
+      await expect.soft(page).toBeOn(loginPage);
     },
   );
 
   test(
     'TC-LOGIN-04: username is required',
     { tag: '@regression' },
-    async ({ loginPage, inventoryPage, page }) => {
+    async ({ loginPage, page }) => {
       await loginPage.login({ ...users.standard, username: '' });
 
       await expect(loginPage.errorMessage).toBeVisible();
       await expect.soft(loginPage.errorMessage).toContainText(/username.*required/i);
-      await expect.soft(page).not.toHaveURL(new RegExp(inventoryPage.path));
+      await expect.soft(page).toBeOn(loginPage);
     },
   );
 
   test(
     'TC-LOGIN-05: password is required',
     { tag: '@regression' },
-    async ({ loginPage, inventoryPage, page }) => {
+    async ({ loginPage, page }) => {
       await loginPage.login({ ...users.standard, password: '' });
 
       await expect(loginPage.errorMessage).toBeVisible();
       await expect.soft(loginPage.errorMessage).toContainText(/password.*required/i);
-      await expect.soft(page).not.toHaveURL(new RegExp(inventoryPage.path));
+      await expect.soft(page).toBeOn(loginPage);
     },
   );
 
@@ -75,7 +75,7 @@ test.describe('Login', () => {
     { tag: '@regression' },
     async ({ loginPage, inventoryPage, page }) => {
       await loginPage.login(users.performanceGlitch);
-      await expect(page).toHaveURL(new RegExp(`${inventoryPage.path}$`), { timeout: 15_000 });
+      await expect(page).toBeOn(inventoryPage, { timeout: 15_000 });
       await expect(inventoryPage.productCards.first()).toBeVisible();
     },
   );

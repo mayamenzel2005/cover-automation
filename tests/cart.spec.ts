@@ -1,9 +1,5 @@
 import { faker } from '@faker-js/faker';
 import { test, expect } from '../src/fixtures/test';
-import type { Product } from '../src/types';
-
-/** The cart is compared as a set: order does not matter, contents do. */
-const byName = (a: Product, b: Product): number => a.name.localeCompare(b.name);
 
 test.describe('Cart', () => {
   test(
@@ -13,7 +9,7 @@ test.describe('Cart', () => {
       const picked = faker.helpers.arrayElement(await loggedIn.getProducts());
 
       await loggedIn.addToCart(picked.name);
-      await expect(loggedIn.header.cartBadge).toHaveText('1');
+      await expect(loggedIn.header).toHaveCartCount(1);
 
       await loggedIn.header.goToCart();
       await expect(cartPage.cartItems).toHaveCount(1);
@@ -33,7 +29,7 @@ test.describe('Cart', () => {
 
       await loggedIn.header.goToCart();
       await expect(cartPage.cartItems).toHaveCount(picked.length);
-      expect((await cartPage.getItems()).sort(byName)).toEqual([...picked].sort(byName));
+      expect(await cartPage.getItems()).toHaveSameProducts(picked);
     },
   );
 
@@ -53,8 +49,8 @@ test.describe('Cart', () => {
       await cartPage.removeItem(removed.name);
 
       await expect(cartPage.cartItems).toHaveCount(kept.length);
-      await expect.soft(cartPage.header.cartBadge).toHaveText(String(kept.length));
-      expect((await cartPage.getItems()).sort(byName)).toEqual([...kept].sort(byName));
+      await expect.soft(cartPage.header).toHaveCartCount(kept.length);
+      expect(await cartPage.getItems()).toHaveSameProducts(kept);
     },
   );
 
@@ -64,10 +60,10 @@ test.describe('Cart', () => {
     async ({ loggedIn, cartPage }) => {
       const picked = faker.helpers.arrayElement(await loggedIn.getProducts());
       await loggedIn.addToCart(picked.name);
-      await expect(loggedIn.header.cartBadge).toHaveText('1');
+      await expect(loggedIn.header).toHaveCartCount(1);
 
       await loggedIn.removeFromCart(picked.name);
-      await expect(loggedIn.header.cartBadge).toBeHidden();
+      await expect(loggedIn.header).toHaveCartCount(0);
 
       await loggedIn.header.goToCart();
       await expect(cartPage.cartItems).toHaveCount(0);
@@ -93,10 +89,10 @@ test.describe('Cart', () => {
 
       await test.step('continue shopping and come back: still both products', async () => {
         await cartPage.continueShopping();
-        await expect(loggedIn.header.cartBadge).toHaveText('2');
+        await expect(loggedIn.header).toHaveCartCount(2);
         await loggedIn.header.goToCart();
         await expect(cartPage.cartItems).toHaveCount(2);
-        expect((await cartPage.getItems()).sort(byName)).toEqual([fromList, fromDetails].sort(byName));
+        expect(await cartPage.getItems()).toHaveSameProducts([fromList, fromDetails]);
       });
     },
   );
@@ -107,13 +103,13 @@ test.describe('Cart', () => {
     async ({ loggedIn, cartPage, page }) => {
       await loggedIn.header.goToCart();
 
-      await expect(page).toHaveURL(new RegExp(`${cartPage.path}$`));
+      await expect(page).toBeOn(cartPage);
       await expect(cartPage.continueShoppingButton).toBeVisible();
       await expect.soft(cartPage.cartItems).toHaveCount(0);
-      await expect.soft(cartPage.header.cartBadge).toBeHidden();
+      await expect.soft(cartPage.header).toHaveCartCount(0);
 
       await cartPage.continueShopping();
-      await expect(page).toHaveURL(new RegExp(`${loggedIn.path}$`));
+      await expect(page).toBeOn(loggedIn);
     },
   );
 });

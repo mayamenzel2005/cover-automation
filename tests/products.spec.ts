@@ -56,10 +56,11 @@ test.describe('Products', () => {
       const picked = faker.helpers.arrayElement(await loggedIn.getProducts());
 
       await loggedIn.openProduct(picked.name);
+      await expect(page).toBeOn(productDetailsPage);
       expect(await productDetailsPage.getProduct()).toEqual(picked);
 
       await productDetailsPage.backToProducts();
-      await expect(page).toHaveURL(new RegExp(`${loggedIn.path}$`));
+      await expect(page).toBeOn(loggedIn);
     },
   );
 
@@ -72,11 +73,11 @@ test.describe('Products', () => {
 
       await productDetailsPage.addToCart();
       await expect(productDetailsPage.removeButton).toBeVisible();
-      await expect(productDetailsPage.header.cartBadge).toHaveText('1');
+      await expect(productDetailsPage.header).toHaveCartCount(1);
 
       await productDetailsPage.removeFromCart();
       await expect(productDetailsPage.addToCartButton).toBeVisible();
-      await expect(productDetailsPage.header.cartBadge).toBeHidden();
+      await expect(productDetailsPage.header).toHaveCartCount(0);
     },
   );
 
@@ -92,7 +93,7 @@ test.describe('Products', () => {
         await loggedIn.addToCart(product.name);
       }
 
-      await expect(loggedIn.header.cartBadge).toHaveText(String(picked.length));
+      await expect(loggedIn.header).toHaveCartCount(picked.length);
       for (const product of picked) {
         const card = loggedIn.productCard(product.name);
         await expect.soft(card.getByRole('button', { name: /remove/i })).toBeVisible();

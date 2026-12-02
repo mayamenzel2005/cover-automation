@@ -72,11 +72,11 @@ test.describe('Logout & Navigation', () => {
       for (const product of picked) {
         await loggedIn.addToCart(product.name);
       }
-      await expect(loggedIn.header.cartBadge).toHaveText(String(picked.length));
+      await expect(loggedIn.header).toHaveCartCount(picked.length);
 
       await loggedIn.header.resetAppState();
 
-      await expect(loggedIn.header.cartBadge).toBeHidden();
+      await expect(loggedIn.header).toHaveCartCount(0);
       for (const product of picked) {
         const card = loggedIn.productCard(product.name);
         await expect.soft(card.getByRole('button', { name: /add to cart/i })).toBeVisible();
@@ -90,12 +90,12 @@ test.describe('Logout & Navigation', () => {
     async ({ loggedIn, cartPage, page }) => {
       await test.step('cart icon opens the cart', async () => {
         await loggedIn.header.goToCart();
-        await expect(page).toHaveURL(new RegExp(`${cartPage.path}$`));
+        await expect(page).toBeOn(cartPage);
       });
 
       await test.step('"All Items" returns to the products', async () => {
         await cartPage.header.goToAllItems();
-        await expect(page).toHaveURL(new RegExp(`${loggedIn.path}$`));
+        await expect(page).toBeOn(loggedIn);
         await expect(loggedIn.productCards.first()).toBeVisible();
       });
 
