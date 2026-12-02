@@ -20,12 +20,14 @@ The full test plan, with every test case and the bugs found, is in [TEST_PLAN.md
 - [Node.js](https://nodejs.org) **20 or newer** (Playwright 1.65 requires it)
 - npm (comes with Node.js)
 - git
+- *Optional, only for the Allure report:* [Java](https://adoptium.net) **8 or newer** (the Allure command-line tool runs on Java)
 
 Check your versions:
 
 ```bash
 node -v
 npm -v
+java -version   # only needed for the Allure report
 ```
 
 ## Installation and first run
@@ -76,6 +78,7 @@ Settings are read in this order: real environment variables (e.g. in CI) → `.e
 | `npm run test:ui` | Open Playwright UI mode: run tests one by one and watch each step |
 | `npm run test:smoke` | Run only the 6 `@smoke` tests (quick health check) |
 | `npm run test:regression` | Run all tests tagged `@regression` (the full suite) |
+| `npm run test:allure` | Run all tests, then open the Allure report (see [Allure report](#allure-report)) |
 | `npm run typecheck` | Check all TypeScript code without running tests |
 
 Run part of the suite (extra options go after `--`):
@@ -91,8 +94,10 @@ npm test -- -g "TC-CART-05"
 npm run test:headed -- tests/checkout.spec.ts
 
 # step through a test in the Playwright Inspector
-npx playwright test tests/login.spec.ts --debug
+npm test -- tests/login.spec.ts --debug
 ```
+
+Run tests through these npm scripts rather than `npx playwright test`: the scripts first clear the old Allure results, so the Allure report shows only the latest run.
 
 **Reading the results:** the 3 known-bug tests fail on purpose. Playwright counts an expected failure as a pass, so a healthy run ends with `30 passed`, even though the list shows those 3 tests with an `x`.
 
@@ -120,7 +125,35 @@ A failed test is retried once (`retries: 1`). To open a trace directly:
 npx playwright show-trace test-results/<test-folder>/trace.zip
 ```
 
-`playwright-report/`, `test-results/` and `allure-results/` are generated on every run and ignored by git.
+### Allure report
+
+Besides the Playwright report, every run also saves raw results for an [Allure](https://allurereport.org) report in `allure-results/`. Building the report needs Java (see [Prerequisites](#prerequisites)).
+
+```bash
+# run all tests, then build and open the report in one step
+npm run test:allure
+
+# or: open a report for the last run (any npm test script)
+npm test -- tests/cart.spec.ts
+npm run allure:serve
+```
+
+| Command | What it does |
+|---|---|
+| `npm run test:allure` | Runs all tests, then opens the report, also when tests failed. Press `Ctrl+C` to close it. For local use, not CI |
+| `npm run allure:serve` | Builds a temporary report from the last run and opens it. It does **not** run tests |
+| `npm run allure:generate` | Builds the report into `allure-report/` (to keep or share) |
+| `npm run allure:open` | Opens the report built by `allure:generate` |
+
+The report shows only the latest run: each `npm test` script empties `allure-results/` first (`clean:allure`). Run history is not kept.
+
+What the report adds to the Playwright report:
+
+- **Severity:** each test's priority from [TEST_PLAN.md](TEST_PLAN.md) (High → critical, Medium → normal, Low → minor), with a chart and a filter. It is set next to the tags with `annotation: priority('High')` (`src/utils/priority.ts`), so the tests do not depend on Allure.
+- **Categories:** failed tests grouped by cause: *Timeouts*, *Product defects* (a check failed) and *Test defects* (any other error). The rules are in the Allure reporter settings in `playwright.config.ts`.
+- **Suites, tags, steps and attachments** come from the tests themselves (`test.describe`, `tag`, `test.step`, screenshots, videos and traces).
+
+`playwright-report/`, `test-results/`, `allure-results/` and `allure-report/` are generated and ignored by git.
 
 ## Project structure
 
@@ -129,7 +162,7 @@ cover-automation/
 ├── src/
 │   ├── types/          TypeScript interfaces and types: User, Product, CustomerInfo, OrderSummary, SortOption
 │   ├── data/           Test data: users (from .env) and random customers (faker), including invalid inputs
-│   ├── utils/          Site-independent helpers: reading settings (env.ts), parsing prices (price.ts)
+│   ├── utils/          Site-independent helpers: reading settings (env.ts), parsing prices (price.ts), test priority (priority.ts)
 │   ├── pages/          Page Object Model: one class per page, with locators and actions
 │   │   └── components/ Parts shared by several pages: the header (menu, cart icon) and the product-row reader
 │   └── fixtures/       Custom Playwright fixtures: inject page objects and a logged-in user into tests
@@ -184,4 +217,5 @@ The suite runs on **Chromium** to keep runs fast and stable. To also run Firefox
 | [TypeScript](https://www.typescriptlang.org) | 7 | All code, with `strict` type checking |
 | [dotenv](https://github.com/motdotla/dotenv) | 18 | Loading settings from `.env` / `.env.example` |
 | [@faker-js/faker](https://fakerjs.dev) | 9 | Random test data |
-| [allure-playwright](https://allurereport.org/docs/playwright/) | 3 | Raw results for an Allure report |
+| [allure-playwright](https://allurereport.org/docs/playwright/) | 3 | Writes the raw results for the Allure report |
+| [allure-commandline](https://www.npmjs.com/package/allure-commandline) | 2.46 | Builds and opens the Allure report (needs Java) |

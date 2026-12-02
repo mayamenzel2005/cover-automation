@@ -1,5 +1,6 @@
 import { faker } from '@faker-js/faker';
 import { test, expect } from '../src/fixtures/test';
+import { priority } from '../src/utils/priority';
 import {
   createCustomer,
   customerWithout,
@@ -29,7 +30,7 @@ function requiredErrorFor(field: keyof CustomerInfo): RegExp {
 test.describe('Checkout', () => {
   test(
     'TC-CHK-01: complete a purchase from cart to confirmation',
-    { tag: ['@smoke', '@regression'] },
+    { tag: ['@smoke', '@regression'], annotation: priority('High') },
     async ({ loggedIn, cartPage, checkoutInfoPage, checkoutOverviewPage, checkoutCompletePage }) => {
       const picked = faker.helpers.arrayElements(await loggedIn.getProducts(), 2);
 
@@ -48,7 +49,7 @@ test.describe('Checkout', () => {
 
   test(
     'TC-CHK-02: every customer field is required',
-    { tag: '@regression' },
+    { tag: '@regression', annotation: priority('Medium') },
     async ({ loggedIn, cartPage, checkoutInfoPage, page }) => {
       const picked = faker.helpers.arrayElement(await loggedIn.getProducts());
       await startCheckoutWith([picked], loggedIn, cartPage);
@@ -69,7 +70,7 @@ test.describe('Checkout', () => {
 
   test(
     'TC-CHK-03: order totals add up',
-    { tag: '@regression' },
+    { tag: '@regression', annotation: priority('High') },
     async ({ loggedIn, cartPage, checkoutInfoPage, checkoutOverviewPage }) => {
       const products = await loggedIn.getProducts();
       const picked = faker.helpers.arrayElements(products, { min: 1, max: products.length });
@@ -90,7 +91,7 @@ test.describe('Checkout', () => {
 
   test(
     'TC-CHK-04: cancelling checkout keeps the cart',
-    { tag: '@regression' },
+    { tag: '@regression', annotation: priority('Medium') },
     async ({ loggedIn, cartPage, checkoutInfoPage, checkoutOverviewPage, page }) => {
       const picked = faker.helpers.arrayElements(await loggedIn.getProducts(), 2);
       await startCheckoutWith(picked, loggedIn, cartPage);
@@ -114,7 +115,7 @@ test.describe('Checkout', () => {
 
   test(
     'TC-CHK-05: checkout is not possible with an empty cart',
-    { tag: '@regression' },
+    { tag: '@regression', annotation: priority('Medium') },
     async ({ loggedIn, cartPage, page }) => {
       test.fail(true, 'BUG-01: an order can be completed with an empty cart');
 
@@ -128,7 +129,7 @@ test.describe('Checkout', () => {
 
   test(
     'TC-CHK-06: invalid customer details are rejected',
-    { tag: '@regression' },
+    { tag: '@regression', annotation: priority('Medium') },
     async ({ loggedIn, cartPage, checkoutInfoPage, checkoutOverviewPage }) => {
       test.fail(true, 'BUG-02: the form only checks for empty fields and accepts any other value');
 

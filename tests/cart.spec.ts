@@ -1,10 +1,11 @@
 import { faker } from '@faker-js/faker';
 import { test, expect } from '../src/fixtures/test';
+import { priority } from '../src/utils/priority';
 
 test.describe('Cart', () => {
   test(
     'TC-CART-01: added product appears in the cart',
-    { tag: ['@smoke', '@regression'] },
+    { tag: ['@smoke', '@regression'], annotation: priority('High') },
     async ({ loggedIn, cartPage }) => {
       const picked = faker.helpers.arrayElement(await loggedIn.getProducts());
 
@@ -19,7 +20,7 @@ test.describe('Cart', () => {
 
   test(
     'TC-CART-02: cart shows exactly the selected products with their prices',
-    { tag: '@regression' },
+    { tag: '@regression', annotation: priority('Medium') },
     async ({ loggedIn, cartPage }) => {
       const products = await loggedIn.getProducts();
       const picked = faker.helpers.arrayElements(products, { min: 2, max: products.length });
@@ -35,7 +36,7 @@ test.describe('Cart', () => {
 
   test(
     'TC-CART-03: removing one product keeps the others',
-    { tag: '@regression' },
+    { tag: '@regression', annotation: priority('Medium') },
     async ({ loggedIn, cartPage }) => {
       const products = await loggedIn.getProducts();
       const picked = faker.helpers.arrayElements(products, { min: 2, max: products.length });
@@ -56,7 +57,7 @@ test.describe('Cart', () => {
 
   test(
     'TC-CART-04: removing from the product list empties the cart',
-    { tag: '@regression' },
+    { tag: '@regression', annotation: priority('Medium') },
     async ({ loggedIn, cartPage }) => {
       const picked = faker.helpers.arrayElement(await loggedIn.getProducts());
       await loggedIn.addToCart(picked.name);
@@ -72,7 +73,7 @@ test.describe('Cart', () => {
 
   test(
     'TC-CART-05: cart keeps its contents while navigating',
-    { tag: '@regression' },
+    { tag: '@regression', annotation: priority('Medium') },
     async ({ loggedIn, productDetailsPage, cartPage }) => {
       const [fromList, fromDetails] = faker.helpers.arrayElements(await loggedIn.getProducts(), 2);
 
@@ -99,7 +100,7 @@ test.describe('Cart', () => {
 
   test(
     'TC-CART-06: empty cart shows no items and leads back to the products',
-    { tag: '@regression' },
+    { tag: '@regression', annotation: priority('Low') },
     async ({ loggedIn, cartPage, page }) => {
       await loggedIn.header.goToCart();
 

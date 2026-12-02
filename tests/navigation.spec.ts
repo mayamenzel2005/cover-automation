@@ -1,11 +1,12 @@
 import { faker } from '@faker-js/faker';
 import { test, expect } from '../src/fixtures/test';
+import { priority } from '../src/utils/priority';
 import type { BasePage } from '../src/pages/BasePage';
 
 test.describe('Logout & Navigation', () => {
   test(
     'TC-NAV-01: user can log out from the menu',
-    { tag: ['@smoke', '@regression'] },
+    { tag: ['@smoke', '@regression'], annotation: priority('High') },
     async ({ loggedIn, loginPage }) => {
       await loggedIn.header.logout();
 
@@ -17,7 +18,7 @@ test.describe('Logout & Navigation', () => {
 
   test(
     'TC-NAV-02: pages behind login cannot be opened directly',
-    { tag: '@regression' },
+    { tag: '@regression', annotation: priority('High') },
     async ({
       loginPage,
       inventoryPage,
@@ -50,7 +51,7 @@ test.describe('Logout & Navigation', () => {
 
   test(
     'TC-NAV-03: browser Back after logout does not reopen the shop',
-    { tag: '@regression' },
+    { tag: '@regression', annotation: priority('Medium') },
     async ({ loggedIn, loginPage, page }) => {
       await loggedIn.header.logout();
       await expect(loginPage.loginButton).toBeVisible();
@@ -64,7 +65,7 @@ test.describe('Logout & Navigation', () => {
 
   test(
     'TC-NAV-04: Reset App State empties the cart and resets the product buttons',
-    { tag: '@regression' },
+    { tag: '@regression', annotation: priority('Low') },
     async ({ loggedIn }) => {
       test.fail(true, 'BUG-03: after Reset App State the product buttons still say "Remove" until a reload');
 
@@ -86,7 +87,7 @@ test.describe('Logout & Navigation', () => {
 
   test(
     'TC-NAV-05: menu and cart icon lead to the right pages',
-    { tag: '@regression' },
+    { tag: '@regression', annotation: priority('Medium') },
     async ({ loggedIn, cartPage, page }) => {
       await test.step('cart icon opens the cart', async () => {
         await loggedIn.header.goToCart();
@@ -110,7 +111,7 @@ test.describe('Logout & Navigation', () => {
 
   test(
     'TC-NAV-06: "About" points to the Sauce Labs website',
-    { tag: '@regression' },
+    { tag: '@regression', annotation: priority('Low') },
     async ({ loggedIn }) => {
       await loggedIn.header.openMenu();
 

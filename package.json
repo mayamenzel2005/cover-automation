@@ -5,14 +5,19 @@
   "private": true,
   "scripts": {
     "postinstall": "playwright install chromium",
-    "test": "playwright test",
-    "test:headed": "playwright test --headed",
-    "test:chromium": "playwright test --project=chromium",
-    "test:smoke": "playwright test --grep @smoke",
-    "test:regression": "playwright test --grep @regression",
+    "test": "npm run clean:allure && playwright test",
+    "test:headed": "npm run clean:allure && playwright test --headed",
+    "test:chromium": "npm run clean:allure && playwright test --project=chromium",
+    "test:smoke": "npm run clean:allure && playwright test --grep @smoke",
+    "test:regression": "npm run clean:allure && playwright test --grep @regression",
     "test:ui": "playwright test --ui",
+    "clean:allure": "node -e \"require('fs').rmSync('allure-results', { recursive: true, force: true })\"",
     "typecheck": "tsc --noEmit",
-    "report": "playwright show-report"
+    "report": "playwright show-report",
+    "allure:generate": "allure generate allure-results --clean -o allure-report",
+    "allure:open": "allure open allure-report",
+    "allure:serve": "allure serve allure-results",
+    "test:allure": "(npm test || cd .) && npm run allure:serve"
   },
   "engines": {
     "node": ">=20"
@@ -22,6 +27,7 @@
     "@faker-js/faker": "^9.9.0",
     "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.11",
+    "allure-commandline": "^2.46.2",
     "allure-playwright": "^3.15.0",
     "dotenv": "^18.0.10",
     "typescript": "^7.0.2"

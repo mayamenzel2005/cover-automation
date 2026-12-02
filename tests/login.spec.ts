@@ -1,5 +1,6 @@
 import { faker } from '@faker-js/faker';
 import { test, expect } from '../src/fixtures/test';
+import { priority } from '../src/utils/priority';
 import { users } from '../src/data/users';
 
 test.describe('Login', () => {
@@ -9,7 +10,7 @@ test.describe('Login', () => {
 
   test(
     'TC-LOGIN-01: standard user can log in',
-    { tag: ['@smoke', '@regression'] },
+    { tag: ['@smoke', '@regression'], annotation: priority('High') },
     async ({ loginPage, inventoryPage, page }) => {
       await loginPage.login(users.standard);
 
@@ -21,7 +22,7 @@ test.describe('Login', () => {
 
   test(
     'TC-LOGIN-02: locked-out user is blocked and the error can be closed',
-    { tag: '@regression' },
+    { tag: '@regression', annotation: priority('Medium') },
     async ({ loginPage, page }) => {
       await loginPage.login(users.lockedOut);
 
@@ -36,7 +37,7 @@ test.describe('Login', () => {
 
   test(
     'TC-LOGIN-03: wrong password shows an error',
-    { tag: '@regression' },
+    { tag: '@regression', annotation: priority('Medium') },
     async ({ loginPage, page }) => {
       await loginPage.login({ ...users.standard, password: faker.internet.password() });
 
@@ -48,7 +49,7 @@ test.describe('Login', () => {
 
   test(
     'TC-LOGIN-04: username is required',
-    { tag: '@regression' },
+    { tag: '@regression', annotation: priority('Medium') },
     async ({ loginPage, page }) => {
       await loginPage.login({ ...users.standard, username: '' });
 
@@ -60,7 +61,7 @@ test.describe('Login', () => {
 
   test(
     'TC-LOGIN-05: password is required',
-    { tag: '@regression' },
+    { tag: '@regression', annotation: priority('Medium') },
     async ({ loginPage, page }) => {
       await loginPage.login({ ...users.standard, password: '' });
 
@@ -72,7 +73,7 @@ test.describe('Login', () => {
 
   test(
     'TC-LOGIN-06: performance glitch user can log in despite the delay',
-    { tag: '@regression' },
+    { tag: '@regression', annotation: priority('Low') },
     async ({ loginPage, inventoryPage, page }) => {
       await loginPage.login(users.performanceGlitch);
       await expect(page).toBeOn(inventoryPage, { timeout: 15_000 });
