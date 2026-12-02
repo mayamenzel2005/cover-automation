@@ -32,6 +32,9 @@ export class ProductDetailsPage extends BasePage {
 
   /** Name, price and description of the product shown. */
   async getProduct(): Promise<Product> {
+    // Only this page has the "Back to products" button: wait for it so we never
+    // read the product list that is still on screen right after a click.
+    await this.backToProductsButton.waitFor();
     return {
       name: await this.productName.innerText(),
       price: parsePrice(await this.productPrice.innerText()),
