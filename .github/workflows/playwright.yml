@@ -60,14 +60,6 @@ jobs:
           path: playwright-report/
           retention-days: 14
 
-      - name: Upload the Allure report
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: allure-report
-          path: allure-report/
-          retention-days: 14
-
       # Screenshots, videos and traces exist only when a test failed
       - name: Upload failure evidence
         if: ${{ failure() }}
