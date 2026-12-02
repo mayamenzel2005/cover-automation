@@ -66,7 +66,7 @@ test.describe('Logout & Navigation', () => {
     'TC-NAV-04: Reset App State empties the cart and resets the product buttons',
     { tag: '@regression' },
     async ({ loggedIn }) => {
-      test.fail(true, 'BUG-07: after Reset App State the product buttons still say "Remove" until a reload');
+      test.fail(true, 'BUG-03: after Reset App State the product buttons still say "Remove" until a reload');
 
       const picked = faker.helpers.arrayElements(await loggedIn.getProducts(), 2);
       for (const product of picked) {

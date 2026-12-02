@@ -4,6 +4,7 @@
   "description": "Playwright + TypeScript E2E test suite for saucedemo.com",
   "private": true,
   "scripts": {
+    "postinstall": "playwright install chromium",
     "test": "playwright test",
     "test:headed": "playwright test --headed",
     "test:chromium": "playwright test --project=chromium",

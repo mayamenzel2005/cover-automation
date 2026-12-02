@@ -118,7 +118,7 @@ test.describe('Checkout', () => {
     'TC-CHK-05: checkout is not possible with an empty cart',
     { tag: '@regression' },
     async ({ loggedIn, cartPage, page }) => {
-      test.fail(true, 'BUG-02: an order can be completed with an empty cart');
+      test.fail(true, 'BUG-01: an order can be completed with an empty cart');
 
       await loggedIn.header.goToCart();
       await expect(cartPage.cartItems).toHaveCount(0);
@@ -132,7 +132,7 @@ test.describe('Checkout', () => {
     'TC-CHK-06: invalid customer details are rejected',
     { tag: '@regression' },
     async ({ loggedIn, cartPage, checkoutInfoPage, checkoutOverviewPage }) => {
-      test.fail(true, 'BUG-08: the form only checks for empty fields and accepts any other value');
+      test.fail(true, 'BUG-02: the form only checks for empty fields and accepts any other value');
 
       const picked = faker.helpers.arrayElement(await loggedIn.getProducts());
       await startCheckoutWith([picked], loggedIn, cartPage);

@@ -1,1 +1,187 @@
 # cover-automation
+
+End-to-end UI test automation for the [Swag Labs demo shop](https://www.saucedemo.com) (sauce_demo), built with **Playwright** and **TypeScript**.
+
+The suite covers the main journey of an online shop, from login to a completed order:
+
+| Area | Tests | What is covered |
+|---|---|---|
+| Login | 6 | valid login, locked-out user, wrong credentials, required fields, slow user |
+| Products | 6 | catalog content, sorting by name and price, product details, selecting several products |
+| Cart | 6 | adding and removing products, cart contents, empty cart, cart kept while navigating |
+| Checkout | 6 | full purchase, required fields, invalid input, order totals, cancel, empty cart |
+| Logout & Navigation | 6 | logout, pages behind login, browser Back, menu, Reset App State, About link |
+
+**30 tests in total.** 3 of them cover known bugs in the site and are marked as expected to fail (see [Known bugs](#known-bugs)).
+The full test plan, with every test case and the bugs found, is in [TEST_PLAN.md](TEST_PLAN.md).
+
+## Prerequisites
+
+- [Node.js](https://nodejs.org) **20 or newer** (Playwright 1.65 requires it)
+- npm (comes with Node.js)
+- git
+
+Check your versions:
+
+```bash
+node -v
+npm -v
+```
+
+## Installation and first run
+
+Three steps: clone, install, test.
+
+```bash
+git clone https://github.com/mayamenzel2005/cover-automation.git
+cd cover-automation
+npm ci
+npm test
+```
+
+- `npm ci` installs the exact package versions from `package-lock.json` and then **downloads Chromium** automatically (`postinstall` script).
+- **No `.env` setup is needed** to run the tests: if there is no `.env`, the settings are read from `.env.example`, which holds the public demo credentials.
+
+### Optional: your own settings (`.env`)
+
+To change the site address or credentials, create a `.env` file. It is ignored by git and overrides `.env.example` value by value.
+
+```bash
+# macOS / Linux
+cp .env.example .env
+```
+
+```powershell
+# Windows (PowerShell)
+Copy-Item .env.example .env
+```
+
+| Variable | Meaning |
+|---|---|
+| `BASE_URL` | Address of the site under test |
+| `STANDARD_USER` | Normal customer |
+| `LOCKED_OUT_USER` | User that is blocked from logging in |
+| `PROBLEM_USER` | User with deliberately broken behavior |
+| `PERFORMANCE_GLITCH_USER` | User with a slow login |
+| `PASSWORD` | Password for all users |
+
+Settings are read in this order: real environment variables (e.g. in CI) → `.env` → `.env.example`.
+
+## Running the tests
+
+| Command | What it does |
+|---|---|
+| `npm test` | Run all tests (headless) |
+| `npm run test:headed` | Run all tests with a visible browser |
+| `npm run test:ui` | Open Playwright UI mode: run tests one by one and watch each step |
+| `npm run test:smoke` | Run only the 6 `@smoke` tests (quick health check) |
+| `npm run test:regression` | Run all tests tagged `@regression` (the full suite) |
+| `npm run typecheck` | Check all TypeScript code without running tests |
+
+Run part of the suite (extra options go after `--`):
+
+```bash
+# one file
+npm test -- tests/cart.spec.ts
+
+# one test, by ID or by part of its name
+npm test -- -g "TC-CART-05"
+
+# one file, headed
+npm run test:headed -- tests/checkout.spec.ts
+
+# step through a test in the Playwright Inspector
+npx playwright test tests/login.spec.ts --debug
+```
+
+**Reading the results:** the 3 known-bug tests fail on purpose. Playwright counts an expected failure as a pass, so a healthy run ends with `30 passed`, even though the list shows those 3 tests with an `x`.
+
+## Reports
+
+After every run, Playwright creates an HTML report. Open it with:
+
+```bash
+npm run report
+```
+
+The report shows every test with its steps, tags, duration and errors.
+
+When a test fails, Playwright keeps evidence in `test-results/` and attaches it to the report:
+
+| Evidence | When |
+|---|---|
+| Screenshot | on failure |
+| Video | on failure (kept only for failed tests) |
+| Trace (every step with page snapshots, network and console) | when a failed test is retried |
+
+A failed test is retried once (`retries: 1`). To open a trace directly:
+
+```bash
+npx playwright show-trace test-results/<test-folder>/trace.zip
+```
+
+`playwright-report/`, `test-results/` and `allure-results/` are generated on every run and ignored by git.
+
+## Project structure
+
+```
+cover-automation/
+├── src/
+│   ├── types/          TypeScript interfaces and types: User, Product, CustomerInfo, OrderSummary, SortOption
+│   ├── data/           Test data: users (from .env) and random customers (faker), including invalid inputs
+│   ├── utils/          Site-independent helpers: reading settings (env.ts), parsing prices (price.ts)
+│   ├── pages/          Page Object Model: one class per page, with locators and actions
+│   │   └── components/ Parts shared by several pages: the header (menu, cart icon) and the product-row reader
+│   └── fixtures/       Custom Playwright fixtures: inject page objects and a logged-in user into tests
+├── tests/              Test files, one per area (login, products, cart, checkout, navigation)
+├── playwright.config.ts  Browser, timeouts, retries, reporters, screenshots, videos and traces
+├── tsconfig.json       Strict TypeScript settings
+├── .env.example        Default settings (public demo credentials)
+├── TEST_PLAN.md        Scope, test cases, out of scope, known bugs, risks, summary
+└── README.md
+```
+
+## How the tests are built
+
+- **Page Object Model:** every page is a class in `src/pages/` with its locators and actions. Page objects contain no assertions; all checks are in the tests.
+- **Custom fixtures:** tests ask for what they need (`loginPage`, `cartPage`, ...) instead of creating objects. The `loggedIn` fixture logs in and returns the product page; the user can be changed per file with `test.use({ user: users.problem })`.
+- **Stable locators:** elements are found by the site's `data-test` attributes (`getByTestId`) or by role and visible name (`getByRole`). No CSS or XPath selectors.
+- **No hard-coded site data:** products, prices and sort orders are read from the page while the test runs. For example, the sort test sorts a copy of the list it read and checks the page matches. Error messages are checked with short patterns such as `/locked out/i`, so small wording changes don't break tests.
+- **Random test data:** customer names and postal codes come from [faker](https://fakerjs.dev), and tests pick random products, so every run covers different combinations.
+- **Soft assertions** (`expect.soft`) where one test checks several independent values (for example the order totals), so a single run reports every mismatch.
+- **Data-driven steps:** required fields, invalid inputs and protected pages run as one `test.step` per case, so the report shows each case.
+- **Independent tests:** every test gets a fresh browser context and its own login, so tests run in parallel and in any order.
+- **Tags:** every test is tagged `@regression`; 6 core tests are also tagged `@smoke`.
+
+## Known bugs
+
+The site has bugs that the tests found. Each one is covered by a test marked with `test.fail`, so the suite stays green while the bug stays visible in the report. If the site gets fixed, that test starts passing and Playwright reports it as unexpected, so the marker can be removed.
+
+| Bug | Test |
+|---|---|
+| BUG-01: an order can be completed with an empty cart | TC-CHK-05 |
+| BUG-02: the checkout form only checks for empty fields and accepts any other value | TC-CHK-06 |
+| BUG-03: after Reset App State the product buttons still say "Remove" until a reload | TC-NAV-04 |
+
+Details and steps to reproduce are in [TEST_PLAN.md](TEST_PLAN.md#4-known-issues--findings).
+
+## Browsers
+
+The suite runs on **Chromium** to keep runs fast and stable. To also run Firefox and WebKit:
+
+1. Add them to `projects` in `playwright.config.ts`:
+   ```ts
+   { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+   { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+   ```
+2. Install the browsers: `npx playwright install firefox webkit`
+
+## Technologies
+
+| Tool | Version | Used for |
+|---|---|---|
+| [Playwright Test](https://playwright.dev) | 1.65 | Test runner, browser automation, assertions, HTML report |
+| [TypeScript](https://www.typescriptlang.org) | 7 | All code, with `strict` type checking |
+| [dotenv](https://github.com/motdotla/dotenv) | 18 | Loading settings from `.env` / `.env.example` |
+| [@faker-js/faker](https://fakerjs.dev) | 9 | Random test data |
+| [allure-playwright](https://allurereport.org/docs/playwright/) | 3 | Raw results for an Allure report |
