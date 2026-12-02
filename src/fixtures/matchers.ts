@@ -9,9 +9,6 @@ type TimeoutOptions = { timeout?: number };
 const describeProduct = (p: Product): string => `${p.name} ($${p.price.toFixed(2)})`;
 const productKey = (p: Product): string => JSON.stringify([p.name, p.price, p.description ?? '']);
 
-/** Escapes a path so it can be used inside a regular expression. */
-const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
 /**
  * Custom matchers for this project. Import `expect` from `src/fixtures/test`
  * (not from @playwright/test) to use them.
@@ -94,18 +91,17 @@ export const expect = baseExpect.extend({
   },
 
   /**
-   * The browser is on the given page object's page (its `path`, with any query string).
-   * Waits and retries like `toHaveURL`.
+   * The browser is on the given page object's page: the URL path equals its `path` exactly.
    *
    * @example await expect(page).toBeOn(cartPage);
    */
   async toBeOn(page: Page, target: BasePage, options?: TimeoutOptions) {
     const name = 'toBeOn';
-    const urlPattern = new RegExp(`${escapeRegExp(target.path)}(\\?.*)?$`);
+    const isTargetPath = (url: URL): boolean => url.pathname === target.path;
     let pass: boolean;
     try {
       const url = this.isNot ? baseExpect(page).not : baseExpect(page);
-      await url.toHaveURL(urlPattern, options);
+      await url.toHaveURL(isTargetPath, options);
       pass = !this.isNot;
     } catch {
       pass = this.isNot;
