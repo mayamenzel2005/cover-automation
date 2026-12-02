@@ -47,11 +47,6 @@ jobs:
       - name: Run the tests
         run: npm test
 
-      # The steps below run even when tests failed: that is when the reports matter most.
-      - name: Build the Allure report
-        if: ${{ !cancelled() }}
-        run: npm run allure:generate
-
       - name: Upload the Playwright report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
