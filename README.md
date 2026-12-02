@@ -1,5 +1,7 @@
 # cover-automation
 
+[![Playwright Tests](https://github.com/mayamenzel2005/cover-automation/actions/workflows/playwright.yml/badge.svg?branch=main)](https://github.com/mayamenzel2005/cover-automation/actions/workflows/playwright.yml)
+
 End-to-end UI test automation for the [Swag Labs demo shop](https://www.saucedemo.com) (sauce_demo), built with **Playwright** and **TypeScript**.
 
 The suite covers the main journey of an online shop, from login to a completed order:
@@ -155,17 +157,46 @@ What the report adds to the Playwright report:
 
 `playwright-report/`, `test-results/`, `allure-results/` and `allure-report/` are generated and ignored by git.
 
+## Continuous integration (GitHub Actions)
+
+The tests also run automatically on GitHub, on a fresh Linux machine, with the workflow in [`.github/workflows/playwright.yml`](.github/workflows/playwright.yml). The badge at the top of this page shows the result of the latest run on `main`.
+
+**When it runs:** on every push to `main` or `dev`, on every pull request to `main`, and on demand (Actions tab → *Playwright Tests* → *Run workflow*).
+
+**What it does:** the same steps as a new user, so it also proves that clone → install → test works on a clean machine:
+
+1. Checks out the code and sets up Node.js 20
+2. `npm ci`: installs the packages and Chromium
+3. Installs the Linux system libraries Chromium needs
+4. `npm test`: runs all tests (GitHub sets `CI=true`, so the config uses 2 workers and fails on a leftover `test.only`)
+5. Builds the Allure report and uploads the reports, also when tests failed
+
+**Where to see the results:**
+
+- A ✅ or ❌ next to each commit and pull request on GitHub
+- The **Actions** tab: every run, with the log of each step
+- **Artifacts** at the bottom of a run's page (kept for 14 days):
+
+| Artifact | Contains | How to open it |
+|---|---|---|
+| `playwright-report` | Playwright HTML report | unzip, then `npx playwright show-report <folder>` |
+| `allure-report` | Allure report | unzip, then `npx allure open <folder>` |
+| `test-results` | screenshots, videos and traces (only when a test failed) | unzip; traces with `npx playwright show-trace <file>` |
+
+No secrets are needed: the workflow uses the public demo credentials from `.env.example`. Real credentials would go in the repository's GitHub *Secrets* and reach the tests as environment variables, which take priority over `.env` and `.env.example`.
+
 ## Project structure
 
 ```
 cover-automation/
+├── .github/workflows/  GitHub Actions workflow: runs the tests on every push and pull request
 ├── src/
 │   ├── types/          TypeScript interfaces and types: User, Product, CustomerInfo, OrderSummary, SortOption
 │   ├── data/           Test data: users (from .env) and random customers (faker), including invalid inputs
 │   ├── utils/          Site-independent helpers: reading settings (env.ts), parsing prices (price.ts), test priority (priority.ts)
 │   ├── pages/          Page Object Model: one class per page, with locators and actions
 │   │   └── components/ Parts shared by several pages: the header (menu, cart icon) and the product-row reader
-│   └── fixtures/       Custom Playwright fixtures: inject page objects and a logged-in user into tests
+│   └── fixtures/       Custom Playwright fixtures (page objects, a logged-in user) and custom matchers
 ├── tests/              Test files, one per area (login, products, cart, checkout, navigation)
 ├── playwright.config.ts  Browser, timeouts, retries, reporters, screenshots, videos and traces
 ├── tsconfig.json       Strict TypeScript settings
@@ -178,6 +209,15 @@ cover-automation/
 
 - **Page Object Model:** every page is a class in `src/pages/` with its locators and actions. Page objects contain no assertions; all checks are in the tests.
 - **Custom fixtures:** tests ask for what they need (`loginPage`, `cartPage`, ...) instead of creating objects. The `loggedIn` fixture logs in and returns the product page; the user can be changed per file with `test.use({ user: users.problem })`.
+- **Custom matchers** (`src/fixtures/matchers.ts`): project-specific assertions that wait and retry like Playwright's own, with clear failure messages:
+
+  | Matcher | Checks | Example |
+  |---|---|---|
+  | `toHaveCartCount(n)` | the cart badge shows `n`; `0` means no badge | `await expect(cartPage.header).toHaveCartCount(2)` |
+  | `toHaveSameProducts(list)` | two product lists hold the same products (name, price, description), in any order | `expect(await cartPage.getItems()).toHaveSameProducts(picked)` |
+  | `toBeOn(pageObject)` | the browser is on that page object's page | `await expect(page).toBeOn(cartPage)` |
+
+  A failure reads like *"Product lists differ. Missing: Sauce Labs Backpack ($29.99)"* instead of a raw diff of two arrays. Tests import `expect` from `src/fixtures/test`, which includes these matchers.
 - **Stable locators:** elements are found by the site's `data-test` attributes (`getByTestId`) or by role and visible name (`getByRole`). No CSS or XPath selectors.
 - **No hard-coded site data:** products, prices and sort orders are read from the page while the test runs. For example, the sort test sorts a copy of the list it read and checks the page matches. Error messages are checked with short patterns such as `/locked out/i`, so small wording changes don't break tests.
 - **Random test data:** customer names and postal codes come from [faker](https://fakerjs.dev), and tests pick random products, so every run covers different combinations.
@@ -219,3 +259,4 @@ The suite runs on **Chromium** to keep runs fast and stable. To also run Firefox
 | [@faker-js/faker](https://fakerjs.dev) | 9 | Random test data |
 | [allure-playwright](https://allurereport.org/docs/playwright/) | 3 | Writes the raw results for the Allure report |
 | [allure-commandline](https://www.npmjs.com/package/allure-commandline) | 2.46 | Builds and opens the Allure report (needs Java) |
+| [GitHub Actions](https://docs.github.com/actions) | – | Runs the tests on every push and pull request |

@@ -1,0 +1,78 @@
+# Runs the Playwright test suite on GitHub's servers and keeps the reports.
+# Results: the "Actions" tab of the repository. Reports: "Artifacts" at the bottom of each run.
+name: Playwright Tests
+
+# When the workflow runs
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main]
+  workflow_dispatch: # adds a "Run workflow" button in the Actions tab
+
+# A new push to the same branch cancels the run that is still going for the older commit
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# The workflow only needs to read the code
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: E2E tests (Chromium)
+    runs-on: ubuntu-latest # a fresh Linux machine for every run; Node and Java are preinstalled
+    timeout-minutes: 15 # stop a stuck run instead of waiting for GitHub's 6-hour limit
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 20
+          cache: npm # reuse downloaded packages between runs
+
+      # Same command as in the README. The postinstall script also downloads Chromium.
+      - name: Install dependencies and Chromium
+        run: npm ci
+
+      # Linux needs extra system libraries (fonts, graphics) to run Chromium
+      - name: Install Chromium system dependencies
+        run: npx playwright install-deps chromium
+
+      # GitHub sets CI=true, so playwright.config.ts uses 2 workers and fails on a leftover test.only
+      - name: Run the tests
+        run: npm test
+
+      # The steps below run even when tests failed: that is when the reports matter most.
+      - name: Build the Allure report
+        if: ${{ !cancelled() }}
+        run: npm run allure:generate
+
+      - name: Upload the Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
+
+      - name: Upload the Allure report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-report
+          path: allure-report/
+          retention-days: 14
+
+      # Screenshots, videos and traces exist only when a test failed
+      - name: Upload failure evidence
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: test-results/
+          retention-days: 14
